@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  ADMIN
+  ORGANIZER
+  ATTENDEE
+}
+
+enum EventStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  passwordHash String
+  displayName  String
+  role         Role           @default(ATTENDEE)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  events        Event[]        @relation("EventOwner")
+  registrations Registration[]
+  checkIns      CheckIn[]
+  checkInsMarked CheckIn[]     @relation("CheckedInBy")
+
+  approvals     Event[]        @relation("EventApprovedBy")
+  evaluations   Evaluation[]
+}
+
+model Event {
+  id              String         @id @default(cuid())
+  title           String
+  description     String?
+  location        String?
+  startsAt        DateTime
+  endsAt          DateTime?
+  capacity        Int?
+  isPublished     Boolean        @default(true)
+  status          EventStatus    @default(PENDING)
+  approvedAt      DateTime?
+  rejectedReason  String?
+  registrationCut DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  ownerId        String
+  owner          User           @relation("EventOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+
+  approvedById   String?
+  approvedBy     User?          @relation("EventApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  registrations  Registration[]
+  checkIns       CheckIn[]
+  evaluations    Evaluation[]
+
+  @@index([startsAt])
+  @@index([ownerId])
+  @@index([status])
+}
+
+model Registration {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  cancelledAt DateTime?
+
+  eventId String
+  event   Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([eventId])
+  @@index([userId])
+}
+
+model CheckIn {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  eventId String
+  event   Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  byUserId String?
+  byUser   User?    @relation("CheckedInBy", fields: [byUserId], references: [id], onDelete: SetNull)
+
+  @@unique([eventId, userId])
+  @@index([eventId])
+  @@index([userId])
+}
+
+model Evaluation {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  rating    Int
+  comment   String?
+
+  eventId String
+  event   Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([eventId])
+  @@index([userId])
+}

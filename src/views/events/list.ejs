@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <% const title = "กิจกรรม"; %>
+    <%- include("../partials/head", { title }) %>
+  </head>
+  <body class="min-h-screen bg-gradient-to-b from-slate-50 to-white text-slate-900">
+    <%- include("../partials/nav") %>
+    <%- include("../partials/flash") %>
+
+    <main class="mx-auto max-w-6xl px-4 py-10">
+      <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h1 class="text-2xl font-semibold tracking-tight">กิจกรรมทั้งหมด</h1>
+          <p class="mt-1 text-sm text-slate-600">สมัครเข้าร่วม และเช็กชื่อในวันงาน</p>
+        </div>
+        <% if (user && (user.role === "ADMIN" || user.role === "ORGANIZER")) { %>
+          <a href="/events/new" class="inline-flex items-center justify-center rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
+            สร้างกิจกรรม
+          </a>
+        <% } %>
+      </div>
+
+      <form method="get" action="/events" class="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="grid gap-3 sm:grid-cols-12">
+          <div class="sm:col-span-4">
+            <label class="text-xs font-semibold text-slate-600">ค้นหาชื่อกิจกรรม</label>
+            <input name="q" value="<%= (filters && filters.q) ? filters.q : '' %>" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none ring-brand-600/20 focus:ring-4" placeholder="เช่น อบรม / สัมมนา" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="text-xs font-semibold text-slate-600">สถานที่</label>
+            <input name="location" value="<%= (filters && filters.location) ? filters.location : '' %>" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none ring-brand-600/20 focus:ring-4" placeholder="เช่น ห้องประชุม" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="text-xs font-semibold text-slate-600">สถานะเวลา</label>
+            <select name="status" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none ring-brand-600/20 focus:ring-4">
+              <option value="" <%= !filters || !filters.status ? 'selected' : '' %>>ทั้งหมด</option>
+              <option value="upcoming" <%= filters && filters.status === 'upcoming' ? 'selected' : '' %>>กำลังจะมา</option>
+              <option value="past" <%= filters && filters.status === 'past' ? 'selected' : '' %>>ผ่านมาแล้ว</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3 grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-xs font-semibold text-slate-600">เริ่ม (YYYY-MM-DD)</label>
+              <input name="from" value="<%= (filters && filters.from) ? filters.from : '' %>" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none ring-brand-600/20 focus:ring-4" placeholder="2026-03-18" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-slate-600">ถึง (YYYY-MM-DD)</label>
+              <input name="to" value="<%= (filters && filters.to) ? filters.to : '' %>" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none ring-brand-600/20 focus:ring-4" placeholder="2026-03-31" />
+            </div>
+          </div>
+        </div>
+        <div class="mt-3 flex items-center justify-end gap-2">
+          <a href="/events" class="rounded-xl px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">ล้างตัวกรอง</a>
+          <button class="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">ค้นหา</button>
+        </div>
+      </form>
+
+      <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <% if (!events.length) { %>
+          <div class="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+            ยังไม่มีกิจกรรม
+          </div>
+        <% } %>
+
+        <% events.forEach((ev) => { %>
+          <a href="/events/<%= ev.id %>" class="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="text-base font-semibold tracking-tight group-hover:text-brand-700"><%= ev.title %></div>
+                <div class="mt-1 text-sm text-slate-600">
+                  <%= new Date(ev.startsAt).toLocaleString("th-TH") %>
+                  <% if (ev.location) { %> · <%= ev.location %> <% } %>
+                </div>
+                <div class="mt-2 flex flex-wrap gap-2 text-xs">
+                  <% const isPast = new Date(ev.startsAt) < now; %>
+                  <span class="rounded-full px-2 py-1 font-semibold <%= isPast ? 'bg-slate-100 text-slate-700' : 'bg-amber-50 text-amber-800' %>">
+                    <%= isPast ? 'ผ่านมาแล้ว' : 'กำลังจะมา' %>
+                  </span>
+                  <% const full = ev.capacity ? (ev._count.registrations >= ev.capacity) : false; %>
+                  <span class="rounded-full px-2 py-1 font-semibold <%= full ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-800' %>">
+                    <%= full ? 'เต็มแล้ว' : 'รับสมัคร' %>
+                  </span>
+                </div>
+              </div>
+              <div class="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                <div><span class="font-semibold"><%= ev._count.registrations %></span> สมัคร</div>
+                <div><span class="font-semibold"><%= ev._count.checkIns %></span> เช็กชื่อ</div>
+              </div>
+            </div>
+
+            <div class="mt-4 flex items-center justify-between text-sm text-slate-600">
+              <div class="truncate">ผู้จัด: <span class="font-medium text-slate-800"><%= ev.owner.displayName %></span></div>
+              <div class="inline-flex items-center gap-1">
+                <% if (ev.capacity) { %>
+                  <span class="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-700">รับ <%= ev.capacity %></span>
+                <% } else { %>
+                  <span class="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-700">ไม่จำกัด</span>
+                <% } %>
+              </div>
+            </div>
+          </a>
+        <% }) %>
+      </div>
+    </main>
+  </body>
+</html>
+

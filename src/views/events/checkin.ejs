@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <% const title = "เช็กชื่อ"; %>
+    <%- include("../partials/head", { title }) %>
+  </head>
+  <body class="min-h-screen bg-gradient-to-b from-slate-50 to-white text-slate-900">
+    <%- include("../partials/nav") %>
+    <%- include("../partials/flash") %>
+
+    <main class="mx-auto max-w-6xl px-4 py-10">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 class="text-2xl font-semibold tracking-tight">เช็กชื่อผู้เข้าร่วม</h1>
+          <p class="mt-1 text-sm text-slate-600"><a class="font-medium text-brand-700 hover:underline" href="/events/<%= event.id %>"><%= event.title %></a></p>
+        </div>
+        <div class="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white">
+          เช็กชื่อ <%= event.checkIns.length %> / สมัคร <%= event.registrations.length %>
+        </div>
+      </div>
+
+      <div class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="grid grid-cols-12 gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-600">
+          <div class="col-span-5">ผู้เข้าร่วม</div>
+          <div class="col-span-4">อีเมล</div>
+          <div class="col-span-3 text-right">สถานะ</div>
+        </div>
+
+        <% if (!event.registrations.length) { %>
+          <div class="px-4 py-6 text-sm text-slate-600">ยังไม่มีผู้สมัคร</div>
+        <% } %>
+
+        <% event.registrations.forEach((r) => { %>
+          <div class="grid grid-cols-12 items-center gap-2 px-4 py-3 text-sm hover:bg-slate-50" data-user-id="<%= r.userId %>">
+            <div class="col-span-5 font-medium text-slate-900"><%= r.user.displayName %></div>
+            <div class="col-span-4 font-mono text-xs text-slate-600 sm:text-sm"><%= r.user.email %></div>
+            <div class="col-span-3 flex justify-end">
+              <% if (checkedSet.has(r.userId)) { %>
+                <span class="status rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">เช็กชื่อแล้ว</span>
+              <% } else { %>
+                <form method="post" action="/events/<%= event.id %>/checkin/<%= r.userId %>">
+                  <button class="action rounded-xl bg-brand-600 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700">
+                    เช็กชื่อ
+                  </button>
+                </form>
+              <% } %>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+
+      <script>
+        (function () {
+          const endpoint = "/events/<%= event.id %>/checkin/data";
+          async function tick() {
+            try {
+              const res = await fetch(endpoint, { headers: { "accept": "application/json" } });
+              const data = await res.json();
+              if (!data || !data.ok) return;
+              const checked = new Set(data.checked || []);
+              document.querySelectorAll("[data-user-id]").forEach((row) => {
+                const userId = row.getAttribute("data-user-id");
+                const btn = row.querySelector("button.action");
+                const status = row.querySelector(".status");
+                if (checked.has(userId)) {
+                  if (btn) btn.closest("form")?.remove();
+                  if (!status) {
+                    const wrap = row.querySelector(".col-span-3");
+                    if (wrap) {
+                      const span = document.createElement("span");
+                      span.className = "status rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800";
+                      span.textContent = "เช็กชื่อแล้ว";
+                      wrap.appendChild(span);
+                    }
+                  }
+                }
+              });
+            } catch {}
+          }
+          tick();
+          setInterval(tick, 3000);
+        })();
+      </script>
+    </main>
+  </body>
+</html>
+

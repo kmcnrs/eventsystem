@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <% const title = event.title; %>
+    <%- include("../partials/head", { title }) %>
+  </head>
+  <body class="min-h-screen bg-gradient-to-b from-slate-50 to-white text-slate-900">
+    <%- include("../partials/nav") %>
+    <%- include("../partials/flash") %>
+
+    <main class="mx-auto max-w-6xl px-4 py-10">
+      <div class="grid gap-6 lg:grid-cols-3">
+        <section class="lg:col-span-2">
+          <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h1 class="text-2xl font-semibold tracking-tight"><%= event.title %></h1>
+                <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                  <span class="rounded-full bg-slate-100 px-3 py-1">
+                    <%= new Date(event.startsAt).toLocaleString("th-TH") %>
+                    <% if (event.endsAt) { %> - <%= new Date(event.endsAt).toLocaleString("th-TH") %><% } %>
+                  </span>
+                  <% if (event.location) { %>
+                    <span class="rounded-full bg-slate-100 px-3 py-1"><%= event.location %></span>
+                  <% } %>
+                  <span class="rounded-full bg-slate-100 px-3 py-1">ผู้จัด: <%= event.owner.displayName %></span>
+                  <% if (user && user.id === event.ownerId) { %>
+                    <% if (event.status === "PENDING") { %>
+                      <span class="rounded-full bg-amber-50 px-3 py-1 text-amber-800">รออนุมัติ</span>
+                    <% } else if (event.status === "REJECTED") { %>
+                      <span class="rounded-full bg-rose-50 px-3 py-1 text-rose-800">ถูกปฏิเสธ</span>
+                    <% } %>
+                  <% } %>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <% if (user && user.role === "ORGANIZER" && user.id === event.ownerId) { %>
+                  <a href="/events/<%= event.id %>/checkin" class="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
+                    เช็กชื่อ
+                  </a>
+                  <a href="/events/<%= event.id %>/edit" class="rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-200">
+                    แก้ไข
+                  </a>
+                  <form method="post" action="/events/<%= event.id %>/delete" onsubmit="return confirm('ต้องการลบกิจกรรมนี้ใช่ไหม? (ข้อมูลการสมัคร/เช็กชื่อจะถูกลบด้วย)');">
+                    <button class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-800 hover:bg-rose-100">
+                      ลบกิจกรรม
+                    </button>
+                  </form>
+                <% } %>
+              </div>
+            </div>
+
+            <% if (event.description) { %>
+              <div class="prose prose-slate mt-6 max-w-none">
+                <p class="whitespace-pre-wrap"><%= event.description %></p>
+              </div>
+            <% } else { %>
+              <p class="mt-6 text-sm text-slate-600">ยังไม่มีรายละเอียดเพิ่มเติม</p>
+            <% } %>
+          </div>
+        </section>
+
+        <aside class="space-y-4">
+          <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div class="text-sm font-semibold text-slate-900">สถานะการรับสมัคร</div>
+            <div class="mt-3 grid gap-2 text-sm text-slate-700">
+              <div class="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
+                <span>สมัครแล้ว</span>
+                <span class="font-semibold"><%= event._count.registrations %></span>
+              </div>
+              <div class="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
+                <span>เช็กชื่อแล้ว</span>
+                <span class="font-semibold"><%= event._count.checkIns %></span>
+              </div>
+              <div class="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
+                <span>จำนวนรับ</span>
+                <span class="font-semibold"><%= event.capacity ? event.capacity : "ไม่จำกัด" %></span>
+              </div>
+              <% if (event.registrationCut) { %>
+                <div class="flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3">
+                  <span>ปิดรับสมัคร</span>
+                  <span class="font-semibold"><%= new Date(event.registrationCut).toLocaleString("th-TH") %></span>
+                </div>
+              <% } %>
+            </div>
+
+            <div class="mt-5">
+              <% if (!user) { %>
+                <a href="/login" class="block w-full rounded-xl bg-brand-600 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-brand-700">
+                  เข้าสู่ระบบเพื่อสมัคร
+                </a>
+              <% } else if (meRegistered) { %>
+                <form method="post" action="/events/<%= event.id %>/cancel">
+                  <button class="w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
+                    ยกเลิกการสมัคร
+                  </button>
+                </form>
+              <% } else if (closedByTime) { %>
+                <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">ปิดรับสมัครแล้ว</div>
+              <% } else if (full) { %>
+                <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">เต็มแล้ว</div>
+              <% } else { %>
+                <form method="post" action="/events/<%= event.id %>/register">
+                  <button class="w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+                    สมัครเข้าร่วม
+                  </button>
+                </form>
+              <% } %>
+            </div>
+
+            <% if (user && canEvaluate) { %>
+              <div class="mt-3">
+                <% if (alreadyEvaluated) { %>
+                  <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">คุณส่งแบบประเมินแล้ว</div>
+                <% } else { %>
+                  <a href="/events/<%= event.id %>/evaluate" class="block w-full rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-center text-sm font-semibold text-emerald-800 hover:bg-emerald-100">
+                    ประเมินความพึงพอใจ
+                  </a>
+                <% } %>
+              </div>
+            <% } %>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-600 shadow-sm">
+            <div class="font-semibold text-slate-900">ทิป</div>
+            <div class="mt-2">ผู้จัดกิจกรรมสามารถเข้าเมนู <span class="font-medium text-slate-800">เช็กชื่อ</span> เพื่อทำการลงชื่อเข้าร่วมในวันงาน</div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </body>
+</html>
+

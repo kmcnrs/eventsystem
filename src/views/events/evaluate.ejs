@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <% const title = "ประเมินความพึงพอใจ"; %>
+    <%- include("../partials/head", { title }) %>
+  </head>
+  <body class="min-h-screen bg-gradient-to-b from-slate-50 to-white text-slate-900">
+    <%- include("../partials/nav") %>
+    <%- include("../partials/flash") %>
+
+    <main class="mx-auto max-w-6xl px-4 py-10">
+      <div class="mx-auto max-w-xl">
+        <div class="flex items-end justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-semibold tracking-tight">ประเมินความพึงพอใจ</h1>
+            <p class="mt-1 text-sm text-slate-600"><a class="font-medium text-brand-700 hover:underline" href="/events/<%= event.id %>"><%= event.title %></a></p>
+          </div>
+        </div>
+
+        <form method="post" action="/events/<%= event.id %>/evaluate" class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div class="space-y-4">
+            <div>
+              <label class="text-sm font-medium text-slate-700">ให้คะแนน (1-5)</label>
+              <select name="rating" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none ring-brand-600/20 focus:ring-4">
+                <% for (let i = 5; i >= 1; i--) { %>
+                  <option value="<%= i %>" <%= String(values.rating || '5') === String(i) ? 'selected' : '' %>><%= i %></option>
+                <% } %>
+              </select>
+              <% if (errors && errors.rating) { %><div class="mt-1 text-xs text-rose-700"><%= errors.rating[0] %></div><% } %>
+            </div>
+
+            <div>
+              <label class="text-sm font-medium text-slate-700">ความคิดเห็น (ไม่บังคับ)</label>
+              <textarea name="comment" rows="5" class="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none ring-brand-600/20 focus:ring-4"><%= values.comment || '' %></textarea>
+              <% if (errors && errors.comment) { %><div class="mt-1 text-xs text-rose-700"><%= errors.comment[0] %></div><% } %>
+            </div>
+
+            <div class="flex items-center justify-end gap-2">
+              <a href="/events/<%= event.id %>" class="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100">ยกเลิก</a>
+              <button class="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
+                ส่งแบบประเมิน
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </main>
+  </body>
+</html>
+

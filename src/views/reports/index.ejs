@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <% const title = "รายงาน"; %>
+    <%- include("../partials/head", { title }) %>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  </head>
+  <body class="min-h-screen bg-gradient-to-b from-slate-50 to-white text-slate-900">
+    <%- include("../partials/nav") %>
+    <%- include("../partials/flash") %>
+
+    <main class="mx-auto max-w-6xl px-4 py-10">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 class="text-2xl font-semibold tracking-tight">รายงานสรุปผล</h1>
+          <p class="mt-1 text-sm text-slate-600">ดูจำนวนสมัคร/เช็กชื่อรายกิจกรรม</p>
+        </div>
+      </div>
+
+      <% const totalReg = events.reduce((a, e) => a + e._count.registrations, 0); %>
+      <% const totalCheck = events.reduce((a, e) => a + e._count.checkIns, 0); %>
+
+      <div class="mt-6 grid gap-4 sm:grid-cols-3">
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div class="text-sm text-slate-600">กิจกรรม</div>
+          <div class="mt-2 text-3xl font-semibold tracking-tight"><%= events.length %></div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div class="text-sm text-slate-600">สมัครทั้งหมด</div>
+          <div class="mt-2 text-3xl font-semibold tracking-tight"><%= totalReg %></div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div class="text-sm text-slate-600">เช็กชื่อทั้งหมด</div>
+          <div class="mt-2 text-3xl font-semibold tracking-tight"><%= totalCheck %></div>
+        </div>
+      </div>
+
+      <div class="mt-6 grid gap-4 lg:grid-cols-2">
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div class="text-sm font-semibold text-slate-900">ภาพรวม (ล่าสุด 8 กิจกรรม)</div>
+          <div class="mt-4">
+            <canvas id="chart" height="140"></canvas>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div class="border-b border-slate-200 px-6 py-4">
+            <div class="text-sm font-semibold text-slate-900">รายการกิจกรรม</div>
+          </div>
+          <div class="divide-y divide-slate-100">
+            <% if (!events.length) { %>
+              <div class="px-6 py-6 text-sm text-slate-600">ยังไม่มีกิจกรรม</div>
+            <% } %>
+            <% events.forEach((e) => { %>
+              <a href="/events/<%= e.id %>" class="block px-6 py-4 hover:bg-slate-50">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <div class="font-medium text-slate-900"><%= e.title %></div>
+                    <div class="mt-1 text-xs text-slate-600"><%= new Date(e.startsAt).toLocaleString("th-TH") %></div>
+                  </div>
+                  <div class="text-right text-xs text-slate-700">
+                    <div><span class="font-semibold"><%= e._count.registrations %></span> สมัคร</div>
+                    <div><span class="font-semibold"><%= e._count.checkIns %></span> เช็กชื่อ</div>
+                  </div>
+                </div>
+              </a>
+            <% }) %>
+          </div>
+        </div>
+      </div>
+
+      <script>
+        (function () {
+          const raw = <%- JSON.stringify(events.slice(0, 8).reverse().map(e => ({
+            title: e.title,
+            registrations: e._count.registrations,
+            checkIns: e._count.checkIns,
+          }))) %>;
+
+          const ctx = document.getElementById("chart");
+          if (!ctx) return;
+
+          new Chart(ctx, {
+            type: "bar",
+            data: {
+              labels: raw.map(r => r.title.length > 18 ? r.title.slice(0, 18) + "…" : r.title),
+              datasets: [
+                { label: "สมัคร", data: raw.map(r => r.registrations), backgroundColor: "rgba(59, 130, 246, 0.35)", borderColor: "rgba(59, 130, 246, 1)", borderWidth: 1 },
+                { label: "เช็กชื่อ", data: raw.map(r => r.checkIns), backgroundColor: "rgba(16, 185, 129, 0.35)", borderColor: "rgba(16, 185, 129, 1)", borderWidth: 1 },
+              ],
+            },
+            options: {
+              responsive: true,
+              plugins: { legend: { position: "bottom" } },
+              scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+            },
+          });
+        })();
+      </script>
+    </main>
+  </body>
+</html>
+

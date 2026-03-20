@@ -1,0 +1,37 @@
+<nav class="sticky top-0 z-20 border-b border-slate-200/70 bg-white/70 backdrop-blur">
+  <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+    <a href="/events" class="flex items-center gap-2 font-semibold tracking-tight">
+      <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white">E</span>
+      <span>EventSystem</span>
+    </a>
+
+    <div class="flex items-center gap-2">
+      <a href="/events" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">กิจกรรม</a>
+      <% if (user && (user.role === "ADMIN" || user.role === "ORGANIZER")) { %>
+        <a href="/events/new" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">สร้างกิจกรรม</a>
+        <a href="/approvals" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">อนุมัติกิจกรรม</a>
+        <a href="/reports" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">รายงาน</a>
+      <% } %>
+
+      <div class="ml-2 flex items-center gap-2">
+        <% if (user) { %>
+          <a href="/dashboard" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">แดชบอร์ด</a>
+          <div class="hidden text-sm text-slate-600 sm:block">
+            <span class="font-medium text-slate-800"><%= user.displayName %></span>
+            <span class="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600"><%= user.role %></span>
+          </div>
+          <% if (user.role === "ATTENDEE") { %>
+            <a href="/my/history" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">ประวัติ</a>
+          <% } %>
+          <form method="post" action="/logout">
+            <button class="rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800">ออกจากระบบ</button>
+          </form>
+        <% } else { %>
+          <a href="/signup" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">สมัครสมาชิก</a>
+          <a href="/login" class="rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700">เข้าสู่ระบบ</a>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</nav>
+

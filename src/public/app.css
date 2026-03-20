@@ -1,0 +1,4 @@
+/* Minimal polish on top of Tailwind CDN */
+html, body { height: 100%; }
+.prose p { margin: 0; }
+

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <% const title = "อนุมัติกิจกรรม"; %>
+    <%- include("../partials/head", { title }) %>
+  </head>
+  <body class="min-h-screen bg-gradient-to-b from-slate-50 to-white text-slate-900">
+    <%- include("../partials/nav") %>
+    <%- include("../partials/flash") %>
+
+    <main class="mx-auto max-w-6xl px-4 py-10">
+      <div>
+        <h1 class="text-2xl font-semibold tracking-tight">กิจกรรมที่รอการอนุมัติ</h1>
+        <p class="mt-1 text-sm text-slate-600">เลือก “อนุมัติ” หรือ “ปฏิเสธ” เพื่อควบคุมกิจกรรมที่จะแสดงให้ผู้ใช้ทั่วไปเห็น</p>
+      </div>
+
+      <div class="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="grid grid-cols-12 gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-600">
+          <div class="col-span-5">กิจกรรม</div>
+          <div class="col-span-3">วันเวลา</div>
+          <div class="col-span-2">ผู้สร้าง</div>
+          <div class="col-span-2 text-right">การทำงาน</div>
+        </div>
+
+        <% if (!events.length) { %>
+          <div class="px-4 py-6 text-sm text-slate-600">ไม่มีรายการรออนุมัติ</div>
+        <% } %>
+
+        <% events.forEach((e) => { %>
+          <div class="grid grid-cols-12 items-center gap-2 px-4 py-4 text-sm hover:bg-slate-50">
+            <div class="col-span-5">
+              <a class="font-semibold text-slate-900 hover:underline" href="/events/<%= e.id %>"><%= e.title %></a>
+              <% if (!e.isPublished) { %>
+                <span class="ml-2 rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-700">ซ่อน</span>
+              <% } %>
+            </div>
+            <div class="col-span-3 text-slate-700"><%= new Date(e.startsAt).toLocaleString("th-TH") %></div>
+            <div class="col-span-2 text-slate-700"><%= e.owner.displayName %></div>
+            <div class="col-span-2 flex justify-end gap-2">
+              <form method="post" action="/approvals/<%= e.id %>/approve">
+                <button class="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700">
+                  อนุมัติ
+                </button>
+              </form>
+              <form method="post" action="/approvals/<%= e.id %>/reject" onsubmit="return confirm('ต้องการปฏิเสธกิจกรรมนี้ใช่ไหม?');">
+                <input name="reason" placeholder="เหตุผล (ไม่บังคับ)" class="hidden w-32 rounded-lg border border-slate-200 px-2 py-1 text-xs sm:block" />
+                <button class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800 hover:bg-rose-100">
+                  ปฏิเสธ
+                </button>
+              </form>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    </main>
+  </body>
+</html>
+
